@@ -122,7 +122,8 @@ def convert_csv_to_ttl(csv_path: Path, ttl_path: Path, base_uri: str = DEFAULT_B
     df = pd.read_csv(csv_path, sep=";")
     _validate_columns(df)
 
-    catalog_uri = URIRef(DEFAULT_CATALOG_URI)
+    normalized_base_uri = base_uri.rstrip("/")
+    catalog_uri = URIRef(f"{normalized_base_uri}/catalog")
     graph = Graph()
     _bind_prefixes(graph)
 
@@ -138,7 +139,7 @@ def convert_csv_to_ttl(csv_path: Path, ttl_path: Path, base_uri: str = DEFAULT_B
 
     for _, row in df.iterrows():
         dataset_id = _clean(row["id"])
-        dataset_uri = URIRef(f"{base_uri}/datasets/{dataset_id}")
+        dataset_uri = URIRef(f"{normalized_base_uri}/datasets/{dataset_id}")
         distribution_uri = URIRef(f"{dataset_uri}/distribution")
 
         dataset = DCATDataset(
@@ -219,7 +220,11 @@ def convert_csv_to_ttl(csv_path: Path, ttl_path: Path, base_uri: str = DEFAULT_B
     return graph
 
 
-def convert_input_path_to_ttl(input_path: Path, output_dir: Path) -> list[Path]:
+def convert_input_path_to_ttl(
+    input_path: Path,
+    output_dir: Path,
+    base_uri: str = DEFAULT_BASE,
+) -> list[Path]:
     validated_input = _validate_input_path(input_path)
     csv_files = _iter_csv_files(validated_input)
     if not csv_files:
@@ -251,6 +256,11 @@ def main() -> None:
         default=None,
         help="Optional output directory (defaults to output/)",
     )
+    parser.add_argument(
+        "--base-uri",
+        default=DEFAULT_BASE,
+        help=f"Base URI for generated catalog and dataset resources (default: {DEFAULT_BASE})",
+    )
 
 
     args = parser.parse_args()
@@ -264,7 +274,7 @@ def main() -> None:
 
 
 
-    convert_input_path_to_ttl(input_path, output_dir)
+    convert_input_path_to_ttl(input_path, output_dir, base_uri=args.base_uri)
 
 
 if __name__ == "__main__":
